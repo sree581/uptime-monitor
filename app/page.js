@@ -64,30 +64,51 @@ export default function Home() {
 
   return (
     <main className="container">
-      <header className="header">
-        <h1>Website Uptime Monitor</h1>
-        <button className="btn" onClick={() => runChecks(true)} disabled={checking}>
-          {checking ? "Checking..." : "Check now"}
-        </button>
-      </header>
+      <section className="window header">
+        <div className="titlebar">
+          <span>UPTIME.EXE</span>
+          <div className="win-btns">
+            <span className="win-btn">—</span>
+            <span className="win-btn">□</span>
+          </div>
+        </div>
+        <div className="win-body header-row">
+          <div>
+            <h1>
+              ✦ Website Uptime Monitor<span className="blink">_</span>
+            </h1>
+            <p className="tagline">~ watching the web so you don&apos;t have to ~</p>
+          </div>
+          <button className="btn" onClick={() => runChecks(true)} disabled={checking}>
+            {checking ? "Checking..." : "Check now"}
+          </button>
+        </div>
+      </section>
+
+      <section className="window">
+        <div className="titlebar">
+          <span>ADD_WEBSITE.EXE</span>
+        </div>
+        <div className="win-body">
+          <form className="add-form" onSubmit={addSite}>
+            <input
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="example.com or https://example.com"
+            />
+            <button className="btn" disabled={adding}>
+              {adding ? "Adding..." : "Add website"}
+            </button>
+          </form>
+          {error && <p className="error">{error}</p>}
+        </div>
+      </section>
 
       <div className="summary">
-        <span style={{ color: "#16a34a" }}>● {count("UP")} up</span>
-        <span style={{ color: "#d97706" }}>● {count("SLOW")} slow</span>
-        <span style={{ color: "#dc2626" }}>● {count("DOWN")} down</span>
+        <span className="chip chip-UP">● {count("UP")} UP</span>
+        <span className="chip chip-SLOW">▲ {count("SLOW")} SLOW</span>
+        <span className="chip chip-DOWN">✕ {count("DOWN")} DOWN</span>
       </div>
-
-      <form className="add-form" onSubmit={addSite}>
-        <input
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          placeholder="example.com or https://example.com"
-        />
-        <button className="btn" disabled={adding}>
-          {adding ? "Adding..." : "Add website"}
-        </button>
-      </form>
-      {error && <p className="error">{error}</p>}
 
       {loading ? (
         <p className="meta">Loading...</p>

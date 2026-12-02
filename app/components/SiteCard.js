@@ -3,7 +3,15 @@ import {
   LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer,
 } from "recharts";
 
-const COLORS = { UP: "#16a34a", SLOW: "#d97706", DOWN: "#dc2626", PENDING: "#6b7280" };
+const LABELS = { UP: "● UP", SLOW: "▲ SLOW", DOWN: "✕ DOWN", PENDING: "… WAIT" };
+
+function hostOf(url) {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url;
+  }
+}
 
 export default function SiteCard({ site, onDelete }) {
   const latest = site.latest;
@@ -17,63 +25,86 @@ export default function SiteCard({ site, onDelete }) {
     ms: c.responseMs,
   }));
 
+  const tick = { fontSize: 11, fontFamily: "Space Mono, monospace", fill: "#111111" };
+
   return (
-    <div className="card">
-      <div className="card-top">
-        <div>
-          <div className="site-url">{site.url}</div>
-          <div className="meta">
-            {latest?.status_code ? `HTTP ${latest.status_code} · ` : ""}
-            {latest?.response_ms != null ? `${latest.response_ms} ms` : "no response"}
-          </div>
+    <div className="window">
+      <div className="titlebar">
+        <span className="titlebar-title">{hostOf(site.url)}.exe</span>
+        <div className="win-btns">
+          <button
+            className="win-btn"
+            title="Stop monitoring this site"
+            onClick={() => onDelete(site.id)}
+          >
+            ✕
+          </button>
         </div>
-        <span className="badge" style={{ background: COLORS[status] }}>
-          {status}
-        </span>
       </div>
 
-      <div className="uptime">
-        Uptime (24h):{" "}
-        <strong>{site.uptime != null ? `${site.uptime}%` : "–"}</strong>
-      </div>
+      <div className="win-body">
+        <div className="card-top">
+          <div>
+            <div className="site-url">{site.url}</div>
+            <div className="meta">
+              {latest?.status_code ? `HTTP ${latest.status_code} · ` : ""}
+              {latest?.response_ms != null ? `${latest.response_ms} ms` : "no response"}
+            </div>
+          </div>
+          <span className={`badge badge-${status}`}>{LABELS[status]}</span>
+        </div>
 
-      <div className="strip" title="Last checks, oldest to newest">
-        {site.checks.map((c, i) => (
-          <span key={i} className="strip-dot" style={{ background: COLORS[c.status] }} />
-        ))}
-      </div>
+        <div className="uptime-label">
+          UPTIME (24H): <strong>{site.uptime != null ? `${site.uptime}%` : "--"}</strong>
+        </div>
+        <div className="bar">
+          <div className="bar-fill" style={{ width: `${site.uptime ?? 0}%` }} />
+        </div>
 
-      <div className="chart">
-        {chartData.length > 1 ? (
-          <ResponsiveContainer width="100%" height={120}>
-            <LineChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="time" tick={{ fontSize: 10 }} />
-              <YAxis tick={{ fontSize: 10 }} unit="ms" width={55} />
-              <Tooltip />
-              <Line
-                type="monotone"
-                dataKey="ms"
-                stroke="#2563eb"
-                dot={false}
-                connectNulls={false}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        ) : (
-          <div className="meta">Chart appears after a few checks.</div>
+        <div className="strip" title="Recent checks, oldest to newest">
+          {site.checks.map((c, i) => (
+            <span key={i} className={`dot dot-${c.status}`} />
+          ))}
+        </div>
+
+        <div className="chart">
+          {chartData.length > 1 ? (
+            <ResponsiveContainer width="100%" height={130}>
+              <LineChart data={chartData}>
+                <CartesianGrid stroke="rgba(17,17,17,0.2)" strokeDasharray="2 4" />
+                <XAxis dataKey="time" tick={tick} stroke="#111111" />
+                <YAxis tick={tick} stroke="#111111" unit="ms" width={58} />
+                <Tooltip
+                  contentStyle={{
+                    border: "2px solid #111111",
+                    borderRadius: 0,
+                    background: "#fffff0",
+                    fontFamily: "Space Mono, monospace",
+                    fontSize: 12,
+                  }}
+                />
+                <Line
+                  type="stepAfter"
+                  dataKey="ms"
+                  stroke="#111111"
+                  strokeWidth={2}
+                  dot={false}
+                  connectNulls={false}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="chart-empty">Chart appears after a few checks...</div>
+          )}
+        </div>
+
+        {latest?.ai_explanation && status !== "UP" && (
+          <div className="explain">
+            <span className="explain-label">★ ERROR LOG / AI EXPLAINS</span>
+            {latest.ai_explanation}
+          </div>
         )}
       </div>
-
-      {latest?.ai_explanation && status !== "UP" && (
-        <div className="explain">
-          <strong>What went wrong:</strong> {latest.ai_explanation}
-        </div>
-      )}
-
-      <button className="link-btn" onClick={() => onDelete(site.id)}>
-        Remove
-      </button>
     </div>
   );
 }
